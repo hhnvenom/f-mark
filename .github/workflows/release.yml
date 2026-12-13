@@ -1,0 +1,71 @@
+# Phát hành f-mark: gắn tag dạng v2026.12.13 rồi đẩy lên GitHub
+#   git tag v2026.12.13 && git push origin v2026.12.13
+# Workflow sẽ:
+#   1. build bản Windows, macOS và bản web (build.sh, chạy trên máy macOS của GitHub)
+#   2. tạo GitHub Release đính kèm fmark-windows-x64.zip, fmark-macos.zip, fmark-web.zip
+#      → nút "Tải cho macOS / Windows" trong app trỏ tới …/releases/latest/download/…
+#   3. (tuỳ chọn) đưa bản web lên GitHub Pages: bật Settings › Pages › Source: GitHub Actions
+#      và đặt biến repo FMARK_PAGES = 1 (Settings › Secrets and variables › Actions › Variables)
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # tạo Release
+  pages: write      # đưa bản web lên Pages
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build Windows, macOS, web
+        env:
+          FMARK_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          ./build.sh
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/fmark-windows-x64.zip dist/fmark-macos.zip dist/fmark-web.zip \
+            --title "f-mark $GITHUB_REF_NAME" --generate-notes
+
+      - uses: actions/upload-pages-artifact@v3
+        if: vars.FMARK_PAGES == '1'
+        with:
+          path: dist/fmark-web
+
+  pages:
+    needs: build
+    if: vars.FMARK_PAGES == '1'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

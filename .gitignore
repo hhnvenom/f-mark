@@ -1,0 +1,22 @@
+# build output — published as GitHub Release assets, never committed
+/dist/
+/fmark
+/fmark-next
+/fmark.exe
+web/dist/
+web/dist-web/
+web/node_modules/
+
+# app data and grade files: student data stays on the teacher's machine
+fmark-data/
+.fmark/
+*.fg
+*.fg.bak
+*.bak
+*.xml
+
+# local only
+ui-template.png
+.DS_Store
+.claude/
+*.tmp
