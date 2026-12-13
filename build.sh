@@ -15,7 +15,7 @@ OUT=dist
 export CGO_ENABLED=0
 
 echo "==> Giao diện"
-(cd web && { npm ci --silent 2>/dev/null || npm install --silent; } && npm run build --silent && VITE_VERSION="$VERSION" npm run build:web --silent)
+(cd web && { npm ci --silent 2>/dev/null || npm install --silent; } && VITE_VERSION="$VERSION" npm run build --silent && VITE_VERSION="$VERSION" npm run build:web --silent)
 
 echo "==> Kiểm thử"
 go test ./...

@@ -38,6 +38,8 @@ export default defineConfig(({ mode, command }) => {
       'import.meta.env.VITE_TARGET': JSON.stringify(web ? 'web' : 'desktop'),
       // GitHub "owner/repo" whose Releases hold the desktop downloads (FMARK_REPO=… npm run build:web).
       'import.meta.env.VITE_FMARK_REPO': JSON.stringify(process.env.FMARK_REPO ?? ''),
+      // Release version shown in the app (build.sh sets it from the tag / date).
+      'import.meta.env.VITE_VERSION': JSON.stringify(process.env.VITE_VERSION || 'dev'),
     },
     build: { outDir: web ? 'dist-web' : 'dist', emptyOutDir: true },
     server: web ? {} : { proxy: { '/api': 'http://127.0.0.1:3210' } },

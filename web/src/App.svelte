@@ -9,8 +9,9 @@
   import Welcome from './Welcome.svelte';
   import DownloadButtons from './DownloadButtons.svelte';
   import StarButton from './StarButton.svelte';
+  import StarInvite from './StarInvite.svelte';
   import ClassList from './ClassList.svelte';
-  import { isValidGrade, withoutIds, api, enc, sendJson, sortFiles, exportFile, setGrade, fileLabel, fmtTime, WEB, CONNECT_SRC, DOWNLOADS } from './lib.js';
+  import { isValidGrade, withoutIds, api, enc, sendJson, sortFiles, exportFile, setGrade, fileLabel, fmtTime, WEB, CONNECT_SRC, DOWNLOADS, VERSION } from './lib.js';
   import { ask, notify } from './ui.svelte.js';
 
   const LAST = 'fmark:last-file';
@@ -460,9 +461,9 @@
         Link nộp điểm
       </button>
       <div class="about">
-        <div class="about-app">F-mark</div>
+        <div class="about-app">F-mark <span class="about-ver" title={WEB ? 'Phiên bản web' : 'Phiên bản desktop'}>{VERSION === 'dev' ? 'dev' : `v${VERSION}`}</span></div>
         <div class="about-tag">Quản lý điểm thay thế Fuge</div>
-        <div class="about-author">hah7 · BM CNTT · FPOLY Đà Nẵng</div>
+        <div class="about-author">BM CNTT · FPOLY Đà Nẵng</div>
         <StarButton compact />
       </div>
       {#if !WEB}<button class="nav-item quit" onclick={quit}>
@@ -566,6 +567,8 @@
 {#if submitFor}
   <SubmitDialog name={submitFor} size={files.find((f) => f.name === submitFor)?.size ?? 0} onClose={() => (submitFor = null)} />
 {/if}
+
+<StarInvite />
 
 {#if fileName && doc && !stopped}
   <div class="save-status" class:dirty class:bad={dirty && invalidCount > 0} title={fileName} role="status">

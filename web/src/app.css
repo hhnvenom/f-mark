@@ -532,3 +532,9 @@ table.list { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
 .star-btn .star-ic { color: #e3b341; transition: transform .2s; }
 .star-btn:hover .star-ic { transform: scale(1.2) rotate(-12deg); }
 .star-btn.compact { display: flex; justify-content: center; width: 100%; margin-top: 10px; font-size: 13px; height: 30px; }
+
+.about-ver {
+  margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  font-size: 11px; font-weight: 500; letter-spacing: .02em; color: var(--muted);
+  background: var(--chip); font-variant-numeric: tabular-nums;
+}
