@@ -82,6 +82,14 @@ export const DOWNLOADS = /^[\w.-]+\/[\w.-]+$/.test(REPO ?? '')
 export const REPO_URL = DOWNLOADS ? `https://github.com/${REPO}` : null;
 /** Version of this build, e.g. "2026.12.13" ("dev" when built without build.sh). */
 export const VERSION = import.meta.env.VITE_VERSION;
+/**
+ * File-picker filters. Phones and tablets (iOS above all) grey out files whose
+ * extension they don't know, such as .fg from Google Drive, so there the picker
+ * shows every file and the content is checked after picking instead.
+ */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+export const FG_ACCEPT = TOUCH ? undefined : '.fg,.xml';
+export const XLSX_ACCEPT = TOUCH ? undefined : '.xlsx';
 export const IS_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent);
 
 /** The Content-Security-Policy connect-src of this build, shown to users. */
@@ -343,6 +351,20 @@ export function fileLabel(f) {
  * Reads Login and Semester from the start of an .fg (hex) or plain XML file
  * without uploading it. Returns { login, semester } ('' when not found).
  */
+/** Whether a file's content is a .fg / grade XML (its root is <TeacherGrade>). */
+export async function isGradeFile(file) {
+  try {
+    let text = (await file.slice(0, 4096).text()).replace(/^\uFEFF/, '');
+    if (!text.trimStart().startsWith('<')) {
+      const hex = text.replace(/[^0-9a-fA-F]/g, '').slice(0, 2048);
+      text = new TextDecoder().decode(Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16)));
+    }
+    return /<TeacherGrade[\s>]/.test(text);
+  } catch {
+    return false;
+  }
+}
+
 export async function peekHeader(file) {
   let text = await file.slice(0, 16384).text();
   text = text.replace(/^\uFEFF/, '');

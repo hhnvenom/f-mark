@@ -1,5 +1,5 @@
 <script>
-  import { splitComponent, isValidGrade, formatGrade, getGrade, quizColumns } from './lib.js';
+  import { splitComponent, isValidGrade, formatGrade, getGrade, quizColumns, XLSX_ACCEPT } from './lib.js';
   import { readEdunext } from './edunext.js';
 
   // Fills one grade column from text copied out of Excel.
@@ -136,7 +136,7 @@
                 <span class="hint">Một file · lấy RollNumber và FinalScore (thang 100 → chia 10)</span>
               </button>
             {/if}
-            <input bind:this={picker} type="file" accept=".xlsx" hidden onchange={(e) => { loadEdunext(e.currentTarget.files); e.currentTarget.value = ''; }} />
+            <input bind:this={picker} type="file" accept={XLSX_ACCEPT} hidden onchange={(e) => { loadEdunext(e.currentTarget.files); e.currentTarget.value = ''; }} />
             <label class="check-toggle" title="Sinh viên Missing / Not submitted trong file">
               <input type="checkbox" bind:checked={zeroFill} />
               Tự động ghi 0 nếu chưa có điểm

@@ -1,5 +1,5 @@
 <script>
-  import { getGrade, quizColumns } from './lib.js';
+  import { getGrade, quizColumns, XLSX_ACCEPT } from './lib.js';
   import { readEdunext } from './edunext.js';
 
   // Import several Edunext quiz exports at once: each file goes to the quiz
@@ -18,10 +18,6 @@
 
   async function addFiles(list) {
     for (const file of [...list]) {
-      if (!/\.xlsx$/i.test(file.name)) {
-        entries.push({ id: ++seq, name: file.name, error: 'Chỉ nhận file .xlsx xuất từ Edunext', rows: [], target: '' });
-        continue;
-      }
       try {
         const r = await readEdunext(file);
         const used = new Set(entries.map((e) => e.target));
@@ -98,7 +94,7 @@
         <input type="checkbox" bind:checked={zeroFill} />
         Tự động ghi 0 nếu chưa có điểm <span class="hint">— bỏ chọn thì để trống điểm của sinh viên đó</span>
       </label>
-      <input bind:this={picker} type="file" accept=".xlsx" multiple hidden onchange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
+      <input bind:this={picker} type="file" accept={XLSX_ACCEPT} multiple hidden onchange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
 
       {#each entries as e, i (e.id)}
         {@const c = checks[i]}

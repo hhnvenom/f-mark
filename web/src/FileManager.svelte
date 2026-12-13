@@ -1,5 +1,5 @@
 <script>
-  import { api, enc, sendJson, sortFiles, fmtTime, fmtAgo, fmtSize, uploadTarget, peekHeader, fileLabel, download, WEB } from './lib.js';
+  import { api, enc, sendJson, sortFiles, fmtTime, fmtAgo, fmtSize, uploadTarget, peekHeader, fileLabel, download, WEB, FG_ACCEPT, isGradeFile } from './lib.js';
   import { ask, notify } from './ui.svelte.js';
 
   // files: list from /api/files; current: open file name; dirty: unsaved edits in it.
@@ -70,8 +70,9 @@
     try {
       for (const file of items) {
         const name = uploadTarget(file.name);
-        if (!/\.(fg|xml)$/i.test(file.name)) {
-          notify(`${file.name}: chỉ nhận tệp .fg hoặc .xml`, true);
+        // Picked without a filter (phones): accept any name whose content is a grade file.
+        if (!/\.(fg|xml)$/i.test(file.name) && !(await isGradeFile(file))) {
+          notify(`${file.name}: không phải file điểm .fg`, true);
           continue;
         }
         const send = (replace, as) => {
@@ -218,7 +219,7 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
         Khôi phục sao lưu
       </button>
-      <input type="file" accept=".fg,.xml" multiple hidden bind:this={picker} onchange={(e) => upload(e.currentTarget.files)} />
+      <input type="file" accept={FG_ACCEPT} multiple hidden bind:this={picker} onchange={(e) => upload(e.currentTarget.files)} />
       <button class="btn primary" disabled={busy} onclick={() => picker.click()}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" /></svg>
         {busy ? 'Đang tải lên…' : 'Upload file .fg'}
