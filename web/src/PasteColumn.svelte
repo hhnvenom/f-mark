@@ -1,5 +1,6 @@
 <script>
-  import { splitComponent, isValidGrade, formatGrade, getGrade } from './lib.js';
+  import { splitComponent, isValidGrade, formatGrade, getGrade, quizColumns } from './lib.js';
+  import { readEdunext } from './edunext.js';
 
   // Fills one grade column from text copied out of Excel.
   // onApply receives (component, [{ student, value }]).
@@ -7,6 +8,30 @@
 
   const col = $derived(splitComponent(component));
   let text = $state('');
+
+  // Quiz columns can also be filled straight from an Edunext export (.xlsx):
+  // its RollNumber / FinalScore become the "roll<TAB>grade" lines below.
+  const isQuiz = $derived(quizColumns([component]).length > 0);
+  let picker = $state();
+  let fromFile = $state(null); // { name, skipped: [{ roll, note }], warn }
+  let fileError = $state('');
+  async function loadEdunext(file) {
+    if (!file) return;
+    fileError = '';
+    try {
+      const r = await readEdunext(file);
+      text = r.rows.filter((x) => x.value).map((x) => `${x.roll}\t${x.value}`).join('\n');
+      const want = quizColumns([component])[0]?.n;
+      const warn = [
+        r.meta && r.meta.class.toUpperCase() !== cls.class.trim().toUpperCase() ? `file của lớp ${r.meta.class}` : '',
+        r.meta && want && r.meta.quiz !== want ? `file là Quiz ${r.meta.quiz}` : '',
+      ].filter(Boolean).join(', ');
+      fromFile = { name: file.name, skipped: r.rows.filter((x) => !x.value), warn };
+    } catch (e) {
+      fileError = e.message || 'Không đọc được file';
+      fromFile = null;
+    }
+  }
 
   const result = $derived.by(() => {
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s;]+/));
@@ -72,6 +97,26 @@
 
     <div class="modal-body">
       <div class="paste-in">
+        {#if isQuiz}
+          <div class="edunext-pick">
+            <button class="btn" onclick={() => picker.click()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+              Upload file điểm từ Edunext
+            </button>
+            <input bind:this={picker} type="file" accept=".xlsx" hidden onchange={(e) => { loadEdunext(e.currentTarget.files[0]); e.currentTarget.value = ''; }} />
+            <span class="hint">File .xlsx xuất từ Edunext: lấy <b>RollNumber</b> và <b>FinalScore</b> (thang 100 → chia 10).</span>
+            {#if fileError}<div class="notice">{fileError}</div>{/if}
+            {#if fromFile}
+              <div class="edunext-file">
+                <b>{fromFile.name}</b>
+                {#if fromFile.warn}<div class="notice">Lưu ý: {fromFile.warn} — kiểm tra lại trước khi áp dụng.</div>{/if}
+                {#if fromFile.skipped.length}
+                  <span class="hint">{fromFile.skipped.length} SV không có điểm, giữ nguyên: {fromFile.skipped.map((x) => `${x.roll} (${x.note})`).join(', ')}</span>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/if}
         <label class="grow">Dữ liệu dán từ Excel
           <!-- svelte-ignore a11y_autofocus -->
           <textarea bind:value={text} autofocus spellcheck="false" placeholder={'PS00001\t7\nPS00002\t7.5\n…'}></textarea>
@@ -121,7 +166,7 @@
     </div>
 
     <div class="modal-foot">
-      <span class="hint">Điểm chỉ được ghi vào file khi bạn bấm “Lưu thay đổi”.</span>
+      <span class="hint">Sau khi áp dụng, điểm được tự lưu vào file.</span>
       <button class="btn" onclick={onClose}>Huỷ</button>
       <button class="btn primary" disabled={result.ok.length === 0} onclick={apply}>
         Áp dụng {result.ok.length || ''} điểm

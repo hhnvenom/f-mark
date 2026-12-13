@@ -448,3 +448,10 @@ export function studentScore(st, components, scheme) {
 
 /** Score for display: two decimals, trailing zeros dropped ("7.35", "6.5", "8"). */
 export const fmtScore = (n) => (n == null ? '–' : String(Math.round(n * 100) / 100));
+
+/** The quiz columns of a class, in order: [{ name, label, n }] ("Quiz 3" → n = 3). */
+export function quizColumns(components) {
+  return components
+    .map((name) => ({ name, label: splitComponent(name).label, n: Number(/^quiz(\d+)$/.exec(normKey(splitComponent(name).label))?.[1]) }))
+    .filter((q) => q.n);
+}

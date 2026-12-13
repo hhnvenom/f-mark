@@ -632,3 +632,32 @@ table.list { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
 }
 .shell.side-hidden:not(.narrow) .main { padding-left: 64px; }
 @media (max-width: 860px) { .shell.side-hidden .main { padding-left: 14px; } }
+
+/* ---------- Edunext quiz import ---------- */
+.edunext-pick { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+.edunext-pick .btn { justify-self: start; }
+.edunext-file { display: grid; gap: 6px; font-size: 13px; word-break: break-all; }
+.modal.iq-modal { width: min(920px, 100%); }
+.iq-body { flex-direction: column; gap: 10px; overflow: auto; }
+.iq-drop {
+  display: grid; justify-items: center; gap: 6px; padding: 22px; cursor: pointer; text-align: center;
+  border: 1.5px dashed #4a4a4a; border-radius: 10px; background: #1e1e1e; color: var(--muted);
+}
+.iq-drop:hover, .iq-drop.dragging { border-color: #6b7fd6; background: rgba(68, 89, 184, .08); color: var(--text); }
+.iq-drop b { color: #aab6ff; }
+.iq-file { border: 1px solid var(--line); border-radius: 10px; background: #262626; }
+.iq-file.bad { border-color: #6b2f2c; }
+.iq-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.iq-xl { flex: none; }
+.iq-name { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.iq-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.iq-name .err { color: #ff9b93; font-size: 13px; }
+.iq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.iq-chips .pill { font-size: 12px; padding: 1px 8px; }
+.iq-row select { flex: none; width: 150px; }
+.iq-preview { max-height: 280px; overflow: auto; border-top: 1px solid var(--line-soft); padding: 4px 12px 8px; }
+@media (max-width: 860px) {
+  .iq-row { flex-wrap: wrap; }
+  .iq-name { flex-basis: calc(100% - 70px); }
+  .iq-row select { flex: 1; width: auto; }
+}

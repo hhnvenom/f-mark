@@ -1,6 +1,7 @@
 <script>
   import PasteColumn from './PasteColumn.svelte';
-  import { splitComponent, isValidGrade, formatGrade, getGrade, setGrade, downloadCsv, gradeScheme, studentScore, fmtScore } from './lib.js';
+  import ImportQuiz from './ImportQuiz.svelte';
+  import { splitComponent, isValidGrade, formatGrade, getGrade, setGrade, downloadCsv, gradeScheme, studentScore, fmtScore, quizColumns } from './lib.js';
 
   // cls: the class being edited; orig: Map<_id, {roll, name, grades}> of saved values.
   let { cls = $bindable(), orig, newId, onPasteMulti, initialQuery = '' } = $props();
@@ -9,6 +10,8 @@
   let filter = $state('all');
   let showLow = $state(localStorage.getItem('fmark:low') === '1'); // highlight grades under 5
   let pasteFor = $state(null); // column whose header was clicked, or null when the paste dialog is closed
+  let importQuiz = $state(false);
+  const hasQuiz = $derived(quizColumns(cls.components).length > 0);
 
   function applyColumn(component, items) {
     for (const { student, value } of items) setGrade(student, component, value, cls.components);
@@ -121,6 +124,12 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16M15 4v16" /></svg>
     Dán nhiều cột từ Excel
   </button>
+  {#if hasQuiz}
+    <button class="btn" onclick={() => (importQuiz = true)} title="Nhập điểm các cột Quiz từ file kết quả Edunext (.xlsx)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0-4 4m4-4 4 4" /><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>
+      Import điểm Quiz
+    </button>
+  {/if}
 
   <button class="btn icon" style="margin-left:auto" title="Xuất lớp này ra CSV" aria-label="Xuất CSV" onclick={() => downloadCsv(cls)}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
@@ -237,6 +246,11 @@
       </tbody>
     </table>
   </div>
+{/if}
+
+{#if importQuiz}
+  <ImportQuiz {cls} onClose={() => (importQuiz = false)}
+    onApply={(list) => { for (const { component, items } of list) applyColumn(component, items); }} />
 {/if}
 
 {#if pasteFor}
