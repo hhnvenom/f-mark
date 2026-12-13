@@ -298,7 +298,8 @@
     </div>
     <button class="drop-zone" disabled={busy} onclick={() => picker.click()}>
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" /></svg>
-      <span>{dragging ? 'Thả tệp để tải lên' : 'Kéo thả tệp vào đây hoặc bấm để chọn'}</span>
+      <span class="dz-wide">{dragging ? 'Thả tệp để tải lên' : 'Kéo thả tệp vào đây hoặc bấm để chọn'}</span>
+      <span class="dz-narrow">Chọn file .fg</span>
     </button>
   </div>
 </div>

@@ -537,7 +537,7 @@
       <History {fileName} {dirty} refresh={historyRefresh} {onRestored} />
     {:else if editing}
       {@const cls = page === 'info' ? null : doc.classes[page]}
-      <div class="page-head">
+      <div class="page-head" class:class-head={!!cls}>
         <div>
           {#if cls}
             <h1>{cls.subject} <span style="color:var(--dim)">/</span> {cls.class}</h1>
