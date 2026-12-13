@@ -12,6 +12,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Phiên bản hiển thị trong app (vd 2026.12.14); để trống = ngày build'
+        required: false
 
 permissions:
   contents: write   # tạo Release
@@ -41,8 +45,10 @@ jobs:
       - name: Build Windows, macOS, web
         env:
           FMARK_REPO: ${{ github.repository }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          if [[ -n "$INPUT_VERSION" ]]; then export VERSION="$INPUT_VERSION"; fi
           ./build.sh
 
       - name: GitHub Release
@@ -50,9 +56,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            dist/fmark-windows-x64.zip dist/fmark-macos.zip dist/fmark-web.zip \
-            --title "f-mark $GITHUB_REF_NAME" --generate-notes
+          assets="dist/fmark-windows-x64.zip dist/fmark-macos.zip dist/fmark-web.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $assets --clobber   # re-run: replace the files
+          else
+            gh release create "$GITHUB_REF_NAME" $assets --title "f-mark $GITHUB_REF_NAME" --generate-notes
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         if: vars.FMARK_PAGES == '1'
