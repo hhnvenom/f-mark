@@ -2,6 +2,7 @@
   import FeatureArt from './FeatureArt.svelte';
   import { WEB, CONNECT_SRC, DOWNLOADS } from './lib.js';
   import DownloadButtons from './DownloadButtons.svelte';
+  import StarButton from './StarButton.svelte';
   // hasFiles: whether any grade file is uploaded; current: label of the open file, if any.
   let { hasFiles, current, onUpload, onOpenCurrent, onFormLink } = $props();
 
@@ -50,6 +51,7 @@
     <p>Quản lý và nhập điểm cho file <b>.fg</b> — thay thế Fuge, gọn trong một trang.</p>
   </div>
   <div class="actions">
+    <StarButton />
     {#if current}
       <button class="btn" onclick={onOpenCurrent}>Mở {current}</button>
     {/if}

@@ -8,6 +8,7 @@
   import PasteMulti from './PasteMulti.svelte';
   import Welcome from './Welcome.svelte';
   import DownloadButtons from './DownloadButtons.svelte';
+  import StarButton from './StarButton.svelte';
   import ClassList from './ClassList.svelte';
   import { isValidGrade, withoutIds, api, enc, sendJson, sortFiles, exportFile, setGrade, fileLabel, fmtTime, WEB, CONNECT_SRC, DOWNLOADS } from './lib.js';
   import { ask, notify } from './ui.svelte.js';
@@ -462,6 +463,7 @@
         <div class="about-app">F-mark</div>
         <div class="about-tag">Quản lý điểm thay thế Fuge</div>
         <div class="about-author">hah7 · BM CNTT · FPOLY Đà Nẵng</div>
+        <StarButton compact />
       </div>
       {#if !WEB}<button class="nav-item quit" onclick={quit}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" /></svg>

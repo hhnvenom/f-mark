@@ -78,6 +78,8 @@ export const DOWNLOADS = /^[\w.-]+\/[\w.-]+$/.test(REPO ?? '')
       page: `https://github.com/${REPO}/releases/latest`,
     }
   : null;
+/** The repo page, where visitors can star f-mark (a plain link: no request is made from the app). */
+export const REPO_URL = DOWNLOADS ? `https://github.com/${REPO}` : null;
 export const IS_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent);
 
 /** The Content-Security-Policy connect-src of this build, shown to users. */
