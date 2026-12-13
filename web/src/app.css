@@ -538,3 +538,26 @@ table.list { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
   font-size: 11px; font-weight: 500; letter-spacing: .02em; color: var(--muted);
   background: var(--chip); font-variant-numeric: tabular-nums;
 }
+
+/* ---------- weights, eligibility (cấm thi) ---------- */
+.grades .c-status { width: 84px; min-width: 84px; text-align: left; padding-left: 4px; }
+.grades .c-status.sticky { left: 44px; }
+.grades.has-status .c-roll.sticky { left: 128px; }
+.grades.has-status .c-name.sticky { left: 248px; }
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; line-height: 1.5; vertical-align: 1px;
+}
+.tag-ban { background: rgba(229, 83, 75, .2); color: #ff9b93; box-shadow: inset 0 0 0 1px rgba(229, 83, 75, .45); }
+.tag-ok { background: rgba(63, 167, 114, .14); color: #7fd3a2; }
+.grades tr.row-banned td.c-idx { box-shadow: inset 3px 0 0 #e5534b; }
+.grades th.score-g { color: #c9d3ff; }
+.grades .c-score { min-width: 76px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13.5px; color: #e6e6e6; }
+.grades .c-score.first { box-shadow: inset 1px 0 0 var(--line); }
+.grades td.c-score.bad { color: #ff9b93; font-weight: 600; }
+.grades td.c-score.total { font-weight: 600; color: #c9d3ff; }
+.pill-weights { background: rgba(68, 89, 184, .18); color: #c9d3ff; cursor: help; }
+.pill-noweight { background: rgba(232, 168, 56, .16); color: #f0c462; cursor: help; }
+.pill-btn.banned { background: rgba(229, 83, 75, 0.18); color: #ff9b93; }
+.badge.ban { background: rgba(229, 83, 75, .2); color: #ff9b93; }
+.badge.noweight { background: rgba(232, 168, 56, .16); color: #f0c462; }

@@ -1,6 +1,6 @@
 <script>
   import PasteColumn from './PasteColumn.svelte';
-  import { splitComponent, isValidGrade, formatGrade, getGrade, setGrade, downloadCsv } from './lib.js';
+  import { splitComponent, isValidGrade, formatGrade, getGrade, setGrade, downloadCsv, gradeScheme, studentScore, fmtScore } from './lib.js';
 
   // cls: the class being edited; orig: Map<_id, {roll, name, grades}> of saved values.
   let { cls = $bindable(), orig, newId, onPasteMulti, initialQuery = '' } = $props();
@@ -42,8 +42,14 @@
   const missingCount = $derived(cls.students.filter(hasMissing).length);
   const lowCount = $derived(cls.students.filter(hasLow).length);
 
+  // Weights from the faculty rules (null: this subject's columns match no rule yet).
+  const scheme = $derived(gradeScheme(cls.components));
+  const score = (st) => studentScore(st, cls.components, scheme);
+  const bannedCount = $derived(scheme ? cls.students.filter((s) => score(s).banned).length : 0);
+
   const filters = {
     all: () => true,
+    banned: (st) => !!scheme && score(st).banned,
     missing: hasMissing,
     low: hasLow,
     zero: (st) => st.grades.some((g) => Number(g.grade) === 0),
@@ -100,6 +106,7 @@
   </div>
   <select bind:value={filter} aria-label="Lọc sinh viên">
     <option value="all">Tất cả sinh viên</option>
+    {#if scheme}<option value="banned">Cấm thi</option>{/if}
     <option value="missing">Còn thiếu điểm</option>
     <option value="low">Có điểm dưới 5</option>
     <option value="zero">Có điểm 0</option>
@@ -123,6 +130,15 @@
 <div class="summary">
   <span class="pill">{rows.length === cls.students.length ? `${rows.length} sinh viên` : `${rows.length} / ${cls.students.length} sinh viên`}</span>
   <span class="pill">{cls.components.length} đầu điểm</span>
+  {#if scheme}
+    <span class="pill pill-weights" title={`Trọng số: ${scheme.text}\nĐiểm quá trình (QT) = tổng điểm × trọng số các cột quá trình ÷ ${scheme.process}%, ô trống tính 0.\nQT dưới 5 → cấm thi.`}>Trọng số: {scheme.text}</span>
+    {#if bannedCount}
+      <button class="pill pill-btn banned" class:on={filter === 'banned'} title="Chỉ hiện sinh viên bị cấm thi"
+        onclick={() => (filter = filter === 'banned' ? 'all' : 'banned')}>{bannedCount} SV cấm thi</button>
+    {/if}
+  {:else}
+    <span class="pill pill-noweight" title="Các cột điểm của môn này chưa khớp luật trọng số nào (8 lab + 4 quiz + GĐ1, GĐ2 + Bảo vệ; hoặc GĐ1–3 + Document + Bảo vệ). Chưa tính được điểm quá trình và cấm thi.">Thiếu trọng số điểm</span>
+  {/if}
   {#if missingCount}
     <button class="pill pill-btn missing" class:on={filter === 'missing'} title="Chỉ hiện sinh viên thiếu điểm"
       onclick={() => (filter = filter === 'missing' ? 'all' : 'missing')}>{missingCount} SV thiếu điểm</button>
@@ -137,19 +153,22 @@
   <div class="empty">Không có sinh viên nào khớp bộ lọc.</div>
 {:else}
   <div class="table-wrap">
-    <table class="grades">
+    <table class="grades" class:has-status={!!scheme}>
       <thead>
         <tr class="groups">
           <th class="sticky c-idx"></th>
+          {#if scheme}<th class="sticky c-status"></th>{/if}
           <th class="sticky c-roll"></th>
           <th class="sticky c-name"></th>
           {#each groups as g}
             <th class="g" colspan={g.span}>{g.group}</th>
           {/each}
+          {#if scheme}<th class="g score-g" colspan="2">Kết quả</th>{/if}
           <th></th>
         </tr>
         <tr>
           <th class="sticky c-idx">#</th>
+          {#if scheme}<th class="sticky c-status">Dự thi</th>{/if}
           <th class="sticky c-roll">Mã SV</th>
           <th class="sticky c-name">Họ tên</th>
           {#each cols as c, i}
@@ -160,13 +179,27 @@
               </button>
             </th>
           {/each}
+          {#if scheme}
+            <th class="c-score first" title={`Điểm quá trình: các cột quá trình theo trọng số, quy về thang 10 (÷ ${scheme.process}%)`}>Điểm QT</th>
+            <th class="c-score" title="Điểm tổng kết: mọi cột theo trọng số; hiện khi đã có điểm Bảo vệ">Tổng kết</th>
+          {/if}
           <th class="c-act"></th>
         </tr>
       </thead>
       <tbody>
         {#each rows as st, r (st._id)}
-          <tr>
+          {@const sc = scheme ? score(st) : null}
+          <tr class:row-banned={sc?.banned}>
             <td class="sticky c-idx">{cls.students.indexOf(st) + 1}</td>
+            {#if sc}
+              <td class="sticky c-status">
+                {#if sc.banned}
+                  <span class="tag tag-ban" title={`Điểm quá trình ${fmtScore(sc.qt)} < 5 (ô trống tính 0)`}>Cấm thi</span>
+                {:else}
+                  <span class="tag tag-ok" title={`Điểm quá trình ${fmtScore(sc.qt)} ≥ 5`}>Đủ ĐK</span>
+                {/if}
+              </td>
+            {/if}
             <td class="sticky c-roll">
               <input class="cell roll" class:changed={fieldChanged(st, 'roll')} class:invalid={!st.roll.trim()}
                 data-r={r} data-c="roll" placeholder="Mã SV" bind:value={st.roll} onkeydown={onKey} />
@@ -190,6 +223,10 @@
                   onchange={(e) => onGradeChange(st, c.name, e)} onkeydown={onKey} />
               </td>
             {/each}
+            {#if sc}
+              <td class="c-score first" class:bad={sc.banned}>{fmtScore(sc.qt)}</td>
+              <td class="c-score total">{sc.banned ? '–' : fmtScore(sc.total)}</td>
+            {/if}
             <td class="c-act">
               <button class="btn ghost icon row-del" title="Xoá sinh viên" aria-label="Xoá sinh viên" onclick={() => removeStudent(st)}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>

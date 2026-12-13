@@ -355,3 +355,81 @@ export async function peekHeader(file) {
   const tag = (t) => (new RegExp(`<${t}>([^<]*)</${t}>`).exec(text)?.[1] ?? '').trim();
   return { login: tag('Login'), semester: tag('Semester') };
 }
+
+/* ---------- grade weights (trọng số) ----------
+ * .fg files carry no weights, so they come from the faculty's rules, matched on
+ * the column names of a class. A class that fits no rule has no scheme
+ * (shown as "thiếu trọng số") until a rule for it is added here.
+ */
+function componentKind(name) {
+  const { group, label } = splitComponent(name);
+  const k = normKey(label);
+  if (/^lab\d+$/.test(k)) return 'lab';
+  if (/^quiz\d+$/.test(k)) return 'quiz';
+  const gd = /^(?:danhgia)?(?:assignment)?gd(\d)$/.exec(k);
+  if (gd) return `gd${gd[1]}`;
+  if (k === 'document') return 'doc';
+  if (normKey(group).includes('cuoihocphan') || k.startsWith('baove')) return 'final';
+  return 'other';
+}
+
+const RULES = [
+  {
+    // 8 lab × 3,5% + 4 quiz × 3% + GĐ1, GĐ2 × 10% = 60% quá trình; bảo vệ 40%
+    need: { lab: 8, quiz: 4, gd1: 1, gd2: 1, final: 1 },
+    weight: { lab: 3.5, quiz: 3, gd1: 10, gd2: 10, final: 40 },
+    text: 'Lab 3,5% × 8 · Quiz 3% × 4 · GĐ1 10% · GĐ2 10% · Bảo vệ 40%',
+  },
+  {
+    // GĐ1 10% + GĐ2, GĐ3, Document × 15% = 55% quá trình; bảo vệ 45%
+    need: { gd1: 1, gd2: 1, gd3: 1, doc: 1, final: 1 },
+    weight: { gd1: 10, gd2: 15, gd3: 15, doc: 15, final: 45 },
+    text: 'GĐ1 10% · GĐ2 15% · GĐ3 15% · Document 15% · Bảo vệ 45%',
+  },
+];
+
+/**
+ * The weight scheme for a class's columns, or null when no rule matches.
+ * { weights: number[] (% per column), final: column index, process: total % of the
+ *   process columns, text: human summary }
+ */
+export function gradeScheme(components) {
+  const kinds = components.map(componentKind);
+  const count = {};
+  for (const k of kinds) count[k] = (count[k] ?? 0) + 1;
+  for (const r of RULES) {
+    const keys = Object.keys(r.need);
+    if (Object.keys(count).length !== keys.length || keys.some((k) => count[k] !== r.need[k])) continue;
+    const weights = kinds.map((k) => r.weight[k]);
+    const final = kinds.indexOf('final');
+    return { weights, final, process: 100 - weights[final], text: r.text };
+  }
+  return null;
+}
+
+/**
+ * A student's process score (điểm quá trình, scale 10: blank counts as 0),
+ * whether that bars them from the final (cấm thi: process < 5), and the overall
+ * score once the final grade is in (null before that, or when barred).
+ */
+export function studentScore(st, components, scheme) {
+  let qt = 0;
+  let all = 0;
+  const val = (c) => {
+    const v = getGrade(st, c);
+    return isValidGrade(v) ? Number(v) : 0;
+  };
+  components.forEach((c, i) => {
+    const w = scheme.weights[i];
+    all += w * val(c);
+    if (i !== scheme.final) qt += w * val(c);
+  });
+  qt /= scheme.process;
+  const banned = qt < 5;
+  const fin = getGrade(st, components[scheme.final]);
+  const total = !banned && isValidGrade(fin) ? all / 100 : null;
+  return { qt, banned, total };
+}
+
+/** Score for display: two decimals, trailing zeros dropped ("7.35", "6.5", "8"). */
+export const fmtScore = (n) => (n == null ? '–' : String(Math.round(n * 100) / 100));

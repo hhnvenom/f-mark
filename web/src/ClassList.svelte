@@ -1,5 +1,5 @@
 <script>
-  import { getGrade, fileLabel } from './lib.js';
+  import { getGrade, fileLabel, gradeScheme, studentScore } from './lib.js';
 
   // doc: the open file; onOpenClass(index, query) shows a class, filtered to query.
   let { doc, fileName, onOpenClass, onSubmit, onExport } = $props();
@@ -21,7 +21,9 @@
         if (started.some((comp) => getGrade(s, comp) === '')) missingStudents++;
       }
       const total = c.students.length * c.components.length;
-      return { filled, total, missingStudents, pct: total ? Math.round((filled / total) * 100) : 0 };
+      const scheme = gradeScheme(c.components);
+      const banned = scheme ? c.students.filter((s) => studentScore(s, c.components, scheme).banned).length : 0;
+      return { filled, total, missingStudents, scheme, banned, pct: total ? Math.round((filled / total) * 100) : 0 };
     }),
   );
 
@@ -34,7 +36,9 @@
         if (fold(s.roll).includes(q) || fold(s.name).includes(q)) {
           const filled = c.components.filter((comp) => getGrade(s, comp) !== '').length;
           const missing = c.components.filter((comp) => getGrade(s, comp) === '' && c.students.some((o) => getGrade(o, comp) !== '')).length;
-          out.push({ ci, c, s, filled, missing });
+          const scheme = gradeScheme(c.components);
+          const banned = scheme ? studentScore(s, c.components, scheme).banned : false;
+          out.push({ ci, c, s, filled, missing, banned });
         }
       }
     });
@@ -81,7 +85,7 @@
       <tbody>
         {#each hits.slice(0, LIMIT) as h}
           <tr class="clickable" onclick={() => onOpenClass(h.ci, h.s.roll)}>
-            <td><div class="strong">{h.s.name}</div><div class="sub">{h.s.roll}</div></td>
+            <td><div class="strong">{h.s.name} {#if h.banned}<span class="tag tag-ban">Cấm thi</span>{/if}</div><div class="sub">{h.s.roll}</div></td>
             <td>{h.c.subject} <span style="color:var(--dim)">·</span> {h.c.class}</td>
             <td>
               {h.filled} / {h.c.components.length}
@@ -113,6 +117,11 @@
           <span class="cc-meta">
             {st.pct}% đã có điểm
             {#if st.missingStudents}<span class="badge warn">{st.missingStudents} SV thiếu điểm</span>{:else if st.total}<span class="badge ok">Đủ điểm</span>{/if}
+          </span>
+          <span class="cc-meta">
+            {#if !st.scheme}<span class="badge noweight" title="Cột điểm của môn này chưa khớp luật trọng số nào">Thiếu trọng số điểm</span>
+            {:else if st.banned}<span class="badge ban">{st.banned} SV cấm thi</span>
+            {:else}<span class="badge ok">Không SV nào cấm thi</span>{/if}
           </span>
         </span>
         <svg class="cc-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
