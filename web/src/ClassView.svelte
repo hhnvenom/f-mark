@@ -131,13 +131,13 @@
   <span class="pill">{rows.length === cls.students.length ? `${rows.length} sinh viên` : `${rows.length} / ${cls.students.length} sinh viên`}</span>
   <span class="pill">{cls.components.length} đầu điểm</span>
   {#if scheme}
-    <span class="pill pill-weights" title={`Trọng số: ${scheme.text}\nĐiểm quá trình (QT) = tổng điểm × trọng số các cột quá trình ÷ ${scheme.process}%, ô trống tính 0.\nQT dưới 5 → cấm thi.`}>Trọng số: {scheme.text}</span>
+    <span class="pill pill-weights" title={`Trọng số: ${scheme.text}\nĐiểm quá trình (QT) = tổng điểm × trọng số các cột quá trình ÷ ${scheme.process}%, ô trống tính 0.\nCấm thi: QT dưới 5${scheme.gates.map((g) => ' · ' + g.text).join('')}.`}>Trọng số: {scheme.text}</span>
     {#if bannedCount}
       <button class="pill pill-btn banned" class:on={filter === 'banned'} title="Chỉ hiện sinh viên bị cấm thi"
         onclick={() => (filter = filter === 'banned' ? 'all' : 'banned')}>{bannedCount} SV cấm thi</button>
     {/if}
   {:else}
-    <span class="pill pill-noweight" title="Các cột điểm của môn này chưa khớp luật trọng số nào (8 lab + 4 quiz + GĐ1, GĐ2 + Bảo vệ; hoặc GĐ1–3 + Document + Bảo vệ). Chưa tính được điểm quá trình và cấm thi.">Thiếu trọng số điểm</span>
+    <span class="pill pill-noweight" title="Các cột điểm của môn này chưa khớp luật trọng số nào (8 lab + 4 quiz + GĐ1, GĐ2 + Bảo vệ; Bài học online + 4 quiz + 4 lab + GĐ1, GĐ2 + Bảo vệ; hoặc GĐ1–3 + Document + Bảo vệ). Chưa tính được điểm quá trình và cấm thi.">Thiếu trọng số điểm</span>
   {/if}
   {#if missingCount}
     <button class="pill pill-btn missing" class:on={filter === 'missing'} title="Chỉ hiện sinh viên thiếu điểm"
@@ -194,7 +194,7 @@
             {#if sc}
               <td class="sticky c-status">
                 {#if sc.banned}
-                  <span class="tag tag-ban" title={`Điểm quá trình ${fmtScore(sc.qt)} < 5 (ô trống tính 0)`}>Cấm thi</span>
+                  <span class="tag tag-ban" title={`${sc.reasons.join('\n')}\n(ô trống tính 0)`}>Cấm thi</span>
                 {:else}
                   <span class="tag tag-ok" title={`Điểm quá trình ${fmtScore(sc.qt)} ≥ 5`}>Đủ ĐK</span>
                 {/if}

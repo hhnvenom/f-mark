@@ -369,6 +369,7 @@ function componentKind(name) {
   const gd = /^(?:danhgia)?(?:assignment)?gd(\d)$/.exec(k);
   if (gd) return `gd${gd[1]}`;
   if (k === 'document') return 'doc';
+  if (k === 'baihoconline') return 'online';
   if (normKey(group).includes('cuoihocphan') || k.startsWith('baove')) return 'final';
   return 'other';
 }
@@ -386,6 +387,14 @@ const RULES = [
     weight: { gd1: 10, gd2: 15, gd3: 15, doc: 15, final: 45 },
     text: 'GĐ1 10% · GĐ2 15% · GĐ3 15% · Document 15% · Bảo vệ 45%',
   },
+  {
+    // như COM108: Bài học online 0% (phải đạt 10 mới được thi) + 4 quiz × 5% + 4 lab × 5%
+    // + GĐ1, GĐ2 × 10% = 60% quá trình; bảo vệ 40%
+    need: { online: 1, quiz: 4, lab: 4, gd1: 1, gd2: 1, final: 1 },
+    weight: { online: 0, quiz: 5, lab: 5, gd1: 10, gd2: 10, final: 40 },
+    gates: [{ kind: 'online', min: 10, text: 'Bài học online phải đạt 10' }],
+    text: 'Bài học online 0% (cần đạt 10) · Quiz 5% × 4 · Lab 5% × 4 · GĐ1 10% · GĐ2 10% · Bảo vệ 40%',
+  },
 ];
 
 /**
@@ -402,7 +411,9 @@ export function gradeScheme(components) {
     if (Object.keys(count).length !== keys.length || keys.some((k) => count[k] !== r.need[k])) continue;
     const weights = kinds.map((k) => r.weight[k]);
     const final = kinds.indexOf('final');
-    return { weights, final, process: 100 - weights[final], text: r.text };
+    // Conditions to sit the final besides the process score, e.g. online lessons = 10.
+    const gates = (r.gates ?? []).map((g) => ({ ...g, index: kinds.indexOf(g.kind) }));
+    return { weights, final, gates, process: 100 - weights[final], text: r.text };
   }
   return null;
 }
@@ -425,10 +436,14 @@ export function studentScore(st, components, scheme) {
     if (i !== scheme.final) qt += w * val(c);
   });
   qt /= scheme.process;
-  const banned = qt < 5;
+  // Why the student may not sit the final (empty: eligible).
+  const reasons = [];
+  if (qt < 5) reasons.push(`Điểm quá trình ${fmtScore(qt)} < 5`);
+  for (const g of scheme.gates) if (val(components[g.index]) < g.min) reasons.push(g.text);
+  const banned = reasons.length > 0;
   const fin = getGrade(st, components[scheme.final]);
   const total = !banned && isValidGrade(fin) ? all / 100 : null;
-  return { qt, banned, total };
+  return { qt, banned, reasons, total };
 }
 
 /** Score for display: two decimals, trailing zeros dropped ("7.35", "6.5", "8"). */
