@@ -220,7 +220,7 @@
         Khôi phục sao lưu
       </button>
       <input type="file" accept={FG_ACCEPT} multiple hidden bind:this={picker} onchange={(e) => upload(e.currentTarget.files)} />
-      <button class="btn primary" disabled={busy} onclick={() => picker.click()}>
+      <button class="btn primary head-upload" disabled={busy} onclick={() => picker.click()}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" /></svg>
         {busy ? 'Đang tải lên…' : 'Upload file .fg'}
       </button>

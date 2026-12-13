@@ -733,3 +733,6 @@ table.list { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
   .summary .pill-weights { font-size: 0; padding: 3px 10px; white-space: nowrap; }
   .summary .pill-weights::before { content: attr(data-short); font-size: 13px; }
 }
+
+/* phones: the upload card below already has the "Chọn file .fg" button */
+@media (max-width: 860px) { .head-upload { display: none; } }
