@@ -634,9 +634,28 @@ table.list { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
 @media (max-width: 860px) { .shell.side-hidden .main { padding-left: 14px; } }
 
 /* ---------- Edunext quiz import ---------- */
-.edunext-pick { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
-.edunext-pick .btn { justify-self: start; }
-.edunext-file { display: grid; gap: 6px; font-size: 13px; word-break: break-all; }
+.paste-in.with-file { width: 600px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.paste-in.with-file > label.grow { min-height: 320px; }
+.paste-in textarea:disabled { opacity: .55; }
+.edunext-pick { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--muted); }
+.ep-label { font-size: 13px; color: var(--muted); }
+.ep-drop {
+  flex: 1; min-height: 150px; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 14px;
+  text-align: center; cursor: pointer; color: var(--muted);
+  border: 1.5px dashed #4a4a4a; border-radius: 8px; background: #1e1e1e;
+}
+.ep-drop:hover, .ep-drop.dragging { border-color: #6b7fd6; background: rgba(68, 89, 184, .08); color: var(--text); }
+.ep-drop b { color: #aab6ff; }
+.ep-file { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #262626; }
+.ep-file b { flex: 1; min-width: 0; color: var(--text); word-break: break-all; font-size: 12.5px; }
+.edunext-pick .check-toggle { font-size: 13px; color: var(--text); }
+.iq-zero { font-size: 13.5px; }
+.iq-zero .hint { font-size: 12.5px; }
+@media (max-width: 860px) {
+  .paste-in.with-file { width: auto; grid-template-columns: 1fr; }
+  .paste-in.with-file > label.grow { min-height: 160px; }
+  .ep-drop { min-height: 110px; }
+}
 .modal.iq-modal { width: min(920px, 100%); }
 .iq-body { flex-direction: column; gap: 10px; overflow: auto; }
 .iq-drop {

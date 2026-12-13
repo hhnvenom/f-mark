@@ -11,6 +11,7 @@
   const rollMap = $derived(new Map(cls.students.map((s) => [s.roll.trim().toUpperCase(), s])));
 
   let entries = $state([]); // { id, name, meta, rows, error, target, open }
+  let zeroFill = $state(true); // no score in the file → 0 (otherwise the grade is left blank)
   let picker = $state();
   let dragging = $state(false);
   let seq = 0;
@@ -38,7 +39,7 @@
     const rows = e.rows.map((r) => {
       const student = rollMap.get(r.roll.toUpperCase()) ?? null;
       const status = !student ? 'Không có trong lớp' : '';
-      return { ...r, student, status, zero: !!r.note };
+      return { ...r, value: r.note ? (zeroFill ? '0.0' : '') : r.value, student, status };
     });
     const ok = rows.filter((r) => !r.status);
     return {
@@ -93,6 +94,10 @@
         <span><b>Chọn file</b> hoặc kéo thả vào đây — chọn được nhiều file một lúc</span>
         <span class="hint">Ví dụ: CLASSCODE_{cls.class}-{cls.subject}-…-Q1_….xlsx</span>
       </button>
+      <label class="check-toggle iq-zero" title="Sinh viên Missing / Not submitted trong file">
+        <input type="checkbox" bind:checked={zeroFill} />
+        Tự động ghi 0 nếu chưa có điểm <span class="hint">— bỏ chọn thì để trống điểm của sinh viên đó</span>
+      </label>
       <input bind:this={picker} type="file" accept=".xlsx" multiple hidden onchange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
 
       {#each entries as e, i (e.id)}
@@ -108,7 +113,7 @@
                 <span class="iq-chips">
                   <span class="pill">{c.ok.length} điểm khớp</span>
                   {#if e.target}<span class="pill">{c.changed} thay đổi</span>{/if}
-                  {#if c.noScore}<span class="badge warn" title="Missing / Not submitted…: điền 0">{c.noScore} không có điểm → 0</span>{/if}
+                  {#if c.noScore}<span class="badge warn" title="Missing / Not submitted…">{c.noScore} không có điểm → {zeroFill ? '0' : 'để trống'}</span>{/if}
                   {#if c.stranger}<span class="badge warn">{c.stranger} không thuộc lớp</span>{/if}
                   {#if c.otherClass}<span class="badge warn">File của lớp {e.meta.class}</span>{/if}
                   {#if c.otherQuiz}<span class="badge warn">Tên file là Quiz {e.meta.quiz}</span>{/if}
@@ -140,7 +145,7 @@
                       <td class="num">{r.raw}</td>
                       <td class="num">{cur || '–'}</td>
                       <td class="num" class:diff={!r.status && cur !== r.value}>{r.value || '–'}</td>
-                      <td class="err">{r.status || (r.zero ? `${r.note} → 0` : '')}</td>
+                      <td class="err">{r.status || (r.note ? `${r.note} → ${r.value ? '0' : 'để trống'}` : '')}</td>
                     </tr>
                   {/each}
                 </tbody>
@@ -152,7 +157,7 @@
     </div>
 
     <div class="modal-foot">
-      <span class="hint">{blocked ? 'Hai file đang cùng chọn một cột quiz.' : 'Sinh viên không có điểm (Missing, Not submitted…) được điền 0. Sau khi áp dụng, điểm được tự lưu.'}</span>
+      <span class="hint">{blocked ? 'Hai file đang cùng chọn một cột quiz.' : `Sinh viên không có điểm (Missing, Not submitted…) ${zeroFill ? 'được ghi 0' : 'để trống'}. Sau khi áp dụng, điểm được tự lưu.`}</span>
       <button class="btn" onclick={onClose}>Huỷ</button>
       <button class="btn primary" disabled={!ready.length || blocked} onclick={apply}>
         Áp dụng {total || ''} điểm{ready.length > 1 ? ` (${ready.length} cột)` : ''}

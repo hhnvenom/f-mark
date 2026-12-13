@@ -9,24 +9,27 @@
   const col = $derived(splitComponent(component));
   let text = $state('');
 
-  // Quiz columns can also be filled straight from an Edunext export (.xlsx):
-  // its RollNumber / FinalScore become the "roll<TAB>grade" lines below.
+  // Quiz columns can also be filled from one Edunext export (.xlsx): its
+  // RollNumber / FinalScore rows are used instead of the pasted text.
   const isQuiz = $derived(quizColumns([component]).length > 0);
   let picker = $state();
-  let fromFile = $state(null); // { name, zeroed: [{ roll, note }], warn }
+  let dragging = $state(false);
+  let fromFile = $state(null); // { name, rows: [{ roll, value, note }], warn }
   let fileError = $state('');
-  async function loadEdunext(file) {
+  let zeroFill = $state(true); // no score in the file → 0 (otherwise left blank)
+  async function loadEdunext(files) {
+    const file = files?.[0];
     if (!file) return;
     fileError = '';
+    if (files.length > 1) fileError = 'Chỉ nhận một file — đã lấy file đầu tiên.';
     try {
       const r = await readEdunext(file);
-      text = r.rows.map((x) => `${x.roll}\t${x.value}`).join('\n');
       const want = quizColumns([component])[0]?.n;
       const warn = [
         r.meta && r.meta.class.toUpperCase() !== cls.class.trim().toUpperCase() ? `file của lớp ${r.meta.class}` : '',
         r.meta && want && r.meta.quiz !== want ? `file là Quiz ${r.meta.quiz}` : '',
       ].filter(Boolean).join(', ');
-      fromFile = { name: file.name, zeroed: r.rows.filter((x) => x.note), warn };
+      fromFile = { name: file.name, rows: r.rows, warn };
     } catch (e) {
       fileError = e.message || 'Không đọc được file';
       fromFile = null;
@@ -34,15 +37,24 @@
   }
 
   const result = $derived.by(() => {
-    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s;]+/));
-    const byRoll = lines.some((t) => t.length > 1);
+    // From the Edunext file: [roll, grade] (grade '' = left blank), plus why there was no score.
+    const fileLines = fromFile?.rows.map((r) => ({ tokens: [r.roll, r.note ? (zeroFill ? '0.0' : '') : r.value], note: r.note }));
+    const lines = fileLines
+      ? fileLines.map((l) => l.tokens)
+      : text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s;]+/));
+    const byRoll = !!fileLines || lines.some((t) => t.length > 1);
     const rollMap = new Map(cls.students.map((s) => [s.roll.trim().toUpperCase(), s]));
     const rows = [];
     const seen = new Set();
 
     lines.forEach((tokens, i) => {
-      const row = { key: i, roll: '', student: null, value: '', error: '' };
-      if (byRoll) {
+      const row = { key: i, roll: '', student: null, value: '', error: '', note: fileLines?.[i].note ?? '' };
+      if (fileLines) {
+        row.roll = tokens[0];
+        row.student = rollMap.get(tokens[0].toUpperCase()) ?? null;
+        row.value = tokens[1] ? formatGrade(tokens[1]) : '';
+        if (!row.student) row.error = 'Không có trong lớp';
+      } else if (byRoll) {
         row.roll = tokens[0];
         row.student = rollMap.get(tokens[0].toUpperCase()) ?? null;
         if (tokens.length < 2) row.error = 'Thiếu điểm';
@@ -54,7 +66,7 @@
         row.value = formatGrade(tokens[0]);
         if (!row.student) row.error = 'Thừa dòng';
       }
-      if (!row.error && !isValidGrade(row.value)) row.error = 'Điểm không hợp lệ';
+      if (!row.error && !isValidGrade(row.value) && !(row.note && row.value === '')) row.error = 'Điểm không hợp lệ';
       if (!row.error && seen.has(row.student)) row.error = 'Trùng mã SV';
       if (!row.error) seen.add(row.student);
       rows.push(row);
@@ -96,31 +108,42 @@
     </div>
 
     <div class="modal-body">
-      <div class="paste-in">
-        {#if isQuiz}
-          <div class="edunext-pick">
-            <button class="btn" onclick={() => picker.click()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-              Upload file điểm từ Edunext
-            </button>
-            <input bind:this={picker} type="file" accept=".xlsx" hidden onchange={(e) => { loadEdunext(e.currentTarget.files[0]); e.currentTarget.value = ''; }} />
-            <span class="hint">File .xlsx xuất từ Edunext: lấy <b>RollNumber</b> và <b>FinalScore</b> (thang 100 → chia 10).</span>
-            {#if fileError}<div class="notice">{fileError}</div>{/if}
-            {#if fromFile}
-              <div class="edunext-file">
-                <b>{fromFile.name}</b>
-                {#if fromFile.warn}<div class="notice">Lưu ý: {fromFile.warn} — kiểm tra lại trước khi áp dụng.</div>{/if}
-                {#if fromFile.zeroed.length}
-                  <span class="hint">{fromFile.zeroed.length} SV không có điểm, điền 0: {fromFile.zeroed.map((x) => `${x.roll} (${x.note})`).join(', ')}</span>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        {/if}
+      <div class="paste-in" class:with-file={isQuiz}>
         <label class="grow">Dữ liệu dán từ Excel
           <!-- svelte-ignore a11y_autofocus -->
-          <textarea bind:value={text} autofocus spellcheck="false" placeholder={'PS00001\t7\nPS00002\t7.5\n…'}></textarea>
+          <textarea bind:value={text} autofocus={!isQuiz} spellcheck="false" disabled={!!fromFile}
+            placeholder={fromFile ? 'Đang dùng dữ liệu từ file Edunext — bỏ file để dán.' : 'PS00001\t7\nPS00002\t7.5\n…'}></textarea>
         </label>
+        {#if isQuiz}
+          <div class="edunext-pick">
+            <span class="ep-label">Hoặc upload file từ Edunext</span>
+            {#if fromFile}
+              <div class="ep-file">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="#1f6e43" /><path d="M8 8l8 8M16 8l-8 8" stroke="#e8fff1" stroke-width="2" stroke-linecap="round" /></svg>
+                <b title={fromFile.name}>{fromFile.name}</b>
+                <button class="btn ghost icon" aria-label="Bỏ file" title="Bỏ file" onclick={() => { fromFile = null; fileError = ''; }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </div>
+              {#if fromFile.warn}<div class="notice">Lưu ý: {fromFile.warn} — kiểm tra lại trước khi áp dụng.</div>{/if}
+            {:else}
+              <button class="ep-drop" class:dragging onclick={() => picker.click()}
+                ondragover={(e) => { e.preventDefault(); dragging = true; }}
+                ondragleave={() => (dragging = false)}
+                ondrop={(e) => { e.preventDefault(); dragging = false; loadEdunext(e.dataTransfer.files); }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span><b>Chọn file .xlsx</b> hoặc kéo thả vào đây</span>
+                <span class="hint">Một file · lấy RollNumber và FinalScore (thang 100 → chia 10)</span>
+              </button>
+            {/if}
+            <input bind:this={picker} type="file" accept=".xlsx" hidden onchange={(e) => { loadEdunext(e.currentTarget.files); e.currentTarget.value = ''; }} />
+            <label class="check-toggle" title="Sinh viên Missing / Not submitted trong file">
+              <input type="checkbox" bind:checked={zeroFill} />
+              Tự động ghi 0 nếu chưa có điểm
+            </label>
+            {#if fileError}<div class="notice">{fileError}</div>{/if}
+          </div>
+        {/if}
       </div>
 
       <div class="paste-out">
@@ -148,8 +171,8 @@
                     <td><b>{r.roll}</b></td>
                     <td>{r.student?.name ?? ''}</td>
                     <td class="num">{cur || '–'}</td>
-                    <td class="num" class:diff={!r.error && cur !== r.value}>{r.value}</td>
-                    <td class="err">{r.error}</td>
+                    <td class="num" class:diff={!r.error && cur !== r.value}>{r.value || (r.note ? '–' : '')}</td>
+                    <td class="err">{r.error || (r.note ? `${r.note} → ${r.value ? '0' : 'để trống'}` : '')}</td>
                   </tr>
                 {/each}
               </tbody>
