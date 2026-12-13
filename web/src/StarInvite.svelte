@@ -221,4 +221,7 @@
   @keyframes si-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg) scale(1.15); } 75% { transform: rotate(14deg) scale(1.15); } }
 
   .reduce *, .reduce *::after, .reduce { animation: none !important; }
+  @media (max-width: 860px) {
+    .si { left: 12px; right: 12px; bottom: 62px; width: auto; max-width: none; }
+  }
 </style>

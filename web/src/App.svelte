@@ -340,10 +340,41 @@
     if (!first) page = 'welcome';
     ready = true;
   });
+
+  // Sidebar: on wide screens it can be hidden (remembered); on narrow screens
+  // it is a drawer that slides over the page and closes after navigating.
+  const NARROW = '(max-width: 860px)';
+  let narrow = $state(matchMedia(NARROW).matches);
+  let sideHidden = $state(localStorage.getItem('fmark:side') === 'hidden');
+  let drawerOpen = $state(false);
+  const sideShown = $derived(narrow ? drawerOpen : !sideHidden);
+  function toggleSide() {
+    if (narrow) drawerOpen = !drawerOpen;
+    else {
+      sideHidden = !sideHidden;
+      localStorage.setItem('fmark:side', sideHidden ? 'hidden' : 'shown');
+    }
+  }
+  onMount(() => {
+    const mq = matchMedia(NARROW);
+    const on = () => { narrow = mq.matches; drawerOpen = false; };
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  // Picking a page in the drawer closes it (the tree's expand arrows don't).
+  function onSideClick(e) {
+    if (narrow && e.target.closest('.nav-item, .menu button[role="menuitem"]')) drawerOpen = false;
+  }
 </script>
 
 <svelte:window
   onkeydown={(e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+      e.preventDefault();
+      toggleSide();
+      return;
+    }
+    if (e.key === 'Escape' && narrow && drawerOpen) drawerOpen = false;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       document.activeElement?.blur(); // commit the cell being typed in
@@ -355,8 +386,23 @@
   onbeforeunload={(e) => dirty && e.preventDefault()}
 />
 
-<div class="shell">
-  <aside class="sidebar">
+<div class="shell" class:side-hidden={!sideShown} class:narrow>
+  <header class="mobile-bar">
+    <button class="btn ghost icon side-toggle" onclick={toggleSide} aria-label="Mở menu" aria-expanded={sideShown}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+    </button>
+    <span class="mb-title">f-mark</span>
+    {#if doc}<span class="mb-file">{fileLabel(doc)}</span>{/if}
+  </header>
+  {#if narrow && drawerOpen}
+    <div class="drawer-backdrop" onclick={() => (drawerOpen = false)} aria-hidden="true"></div>
+  {/if}
+  {#if !narrow && sideHidden}
+    <button class="btn ghost icon side-toggle side-reopen" onclick={toggleSide} title="Hiện thanh bên (Ctrl/⌘ + \\)" aria-label="Hiện thanh bên">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9 4v16" /></svg>
+    </button>
+  {/if}
+  <aside class="sidebar" inert={!sideShown} onclickcapture={onSideClick}>
     <div class="side-head-wrap">
       <button class="side-head" aria-haspopup="menu" aria-expanded={switcherOpen}
         onclick={(e) => { e.stopPropagation(); switcherOpen = !switcherOpen; }}>
@@ -364,6 +410,10 @@
         <span class="who">f-mark</span>
         <span class="badge">{activeSem || 'Tất cả học kỳ'}</span>
         <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5" /></svg>
+      </button>
+      <button class="btn ghost icon side-toggle side-collapse" onclick={toggleSide}
+        title={narrow ? 'Đóng menu' : 'Ẩn thanh bên (Ctrl/⌘ + \\)'} aria-label={narrow ? 'Đóng menu' : 'Ẩn thanh bên'}>
+        {#if narrow}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>{:else}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9 4v16" /></svg>{/if}
       </button>
       {#if switcherOpen}
         <div class="menu switcher" role="menu">
