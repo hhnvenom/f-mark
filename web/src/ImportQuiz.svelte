@@ -37,14 +37,14 @@
   function check(e) {
     const rows = e.rows.map((r) => {
       const student = rollMap.get(r.roll.toUpperCase()) ?? null;
-      const status = !student ? 'Không có trong lớp' : !r.value ? `${r.note} — giữ nguyên` : '';
-      return { ...r, student, status };
+      const status = !student ? 'Không có trong lớp' : '';
+      return { ...r, student, status, zero: !!r.note };
     });
     const ok = rows.filter((r) => !r.status);
     return {
       rows,
       ok,
-      noScore: rows.filter((r) => r.student && !r.value).length,
+      noScore: rows.filter((r) => r.student && r.note).length,
       stranger: rows.filter((r) => !r.student).length,
       changed: e.target ? ok.filter((r) => getGrade(r.student, e.target) !== r.value).length : 0,
       otherClass: e.meta && e.meta.class.toUpperCase() !== cls.class.trim().toUpperCase(),
@@ -108,7 +108,7 @@
                 <span class="iq-chips">
                   <span class="pill">{c.ok.length} điểm khớp</span>
                   {#if e.target}<span class="pill">{c.changed} thay đổi</span>{/if}
-                  {#if c.noScore}<span class="badge warn" title="Missing / Not submitted: giữ nguyên điểm hiện tại">{c.noScore} không có điểm</span>{/if}
+                  {#if c.noScore}<span class="badge warn" title="Missing / Not submitted…: điền 0">{c.noScore} không có điểm → 0</span>{/if}
                   {#if c.stranger}<span class="badge warn">{c.stranger} không thuộc lớp</span>{/if}
                   {#if c.otherClass}<span class="badge warn">File của lớp {e.meta.class}</span>{/if}
                   {#if c.otherQuiz}<span class="badge warn">Tên file là Quiz {e.meta.quiz}</span>{/if}
@@ -140,7 +140,7 @@
                       <td class="num">{r.raw}</td>
                       <td class="num">{cur || '–'}</td>
                       <td class="num" class:diff={!r.status && cur !== r.value}>{r.value || '–'}</td>
-                      <td class="err">{r.status}</td>
+                      <td class="err">{r.status || (r.zero ? `${r.note} → 0` : '')}</td>
                     </tr>
                   {/each}
                 </tbody>
@@ -152,7 +152,7 @@
     </div>
 
     <div class="modal-foot">
-      <span class="hint">{blocked ? 'Hai file đang cùng chọn một cột quiz.' : 'Sinh viên Missing / Not submitted giữ nguyên điểm. Sau khi áp dụng, điểm được tự lưu.'}</span>
+      <span class="hint">{blocked ? 'Hai file đang cùng chọn một cột quiz.' : 'Sinh viên không có điểm (Missing, Not submitted…) được điền 0. Sau khi áp dụng, điểm được tự lưu.'}</span>
       <button class="btn" onclick={onClose}>Huỷ</button>
       <button class="btn primary" disabled={!ready.length || blocked} onclick={apply}>
         Áp dụng {total || ''} điểm{ready.length > 1 ? ` (${ready.length} cột)` : ''}

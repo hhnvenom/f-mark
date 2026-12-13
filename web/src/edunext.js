@@ -78,7 +78,7 @@ export function edunextName(name) {
 /**
  * Student rolls and grades from an Edunext quiz export: RollNumber (column A)
  * and FinalScore (column G) on a 100 scale → 10 scale with one decimal.
- * Non-numeric scores ("Missing", "Not submitted") come back with value '' and the text as note.
+ * No score ("Missing", "Not submitted", blank…) counts as 0, with the reason kept as note.
  */
 export async function readEdunext(file) {
   const rows = await readXlsx(file);
@@ -94,7 +94,7 @@ export async function readEdunext(file) {
     const raw = (r[scoreCol] ?? '').trim();
     const n = Number(raw.replace(',', '.'));
     const ok = raw !== '' && Number.isFinite(n) && n >= 0 && n <= 100;
-    out.push({ roll, raw, value: ok ? formatGrade(String(Math.round(n) / 10)) : '', note: ok ? '' : raw || 'Không có điểm' });
+    out.push({ roll, raw, value: ok ? formatGrade(String(Math.round(n) / 10)) : '0.0', note: ok ? '' : raw || 'Không có điểm' });
   }
   if (!out.length) throw new Error('Không tìm thấy cột RollNumber / FinalScore');
   return { name: file.name, meta: edunextName(file.name), rows: out };

@@ -13,20 +13,20 @@
   // its RollNumber / FinalScore become the "roll<TAB>grade" lines below.
   const isQuiz = $derived(quizColumns([component]).length > 0);
   let picker = $state();
-  let fromFile = $state(null); // { name, skipped: [{ roll, note }], warn }
+  let fromFile = $state(null); // { name, zeroed: [{ roll, note }], warn }
   let fileError = $state('');
   async function loadEdunext(file) {
     if (!file) return;
     fileError = '';
     try {
       const r = await readEdunext(file);
-      text = r.rows.filter((x) => x.value).map((x) => `${x.roll}\t${x.value}`).join('\n');
+      text = r.rows.map((x) => `${x.roll}\t${x.value}`).join('\n');
       const want = quizColumns([component])[0]?.n;
       const warn = [
         r.meta && r.meta.class.toUpperCase() !== cls.class.trim().toUpperCase() ? `file của lớp ${r.meta.class}` : '',
         r.meta && want && r.meta.quiz !== want ? `file là Quiz ${r.meta.quiz}` : '',
       ].filter(Boolean).join(', ');
-      fromFile = { name: file.name, skipped: r.rows.filter((x) => !x.value), warn };
+      fromFile = { name: file.name, zeroed: r.rows.filter((x) => x.note), warn };
     } catch (e) {
       fileError = e.message || 'Không đọc được file';
       fromFile = null;
@@ -110,8 +110,8 @@
               <div class="edunext-file">
                 <b>{fromFile.name}</b>
                 {#if fromFile.warn}<div class="notice">Lưu ý: {fromFile.warn} — kiểm tra lại trước khi áp dụng.</div>{/if}
-                {#if fromFile.skipped.length}
-                  <span class="hint">{fromFile.skipped.length} SV không có điểm, giữ nguyên: {fromFile.skipped.map((x) => `${x.roll} (${x.note})`).join(', ')}</span>
+                {#if fromFile.zeroed.length}
+                  <span class="hint">{fromFile.zeroed.length} SV không có điểm, điền 0: {fromFile.zeroed.map((x) => `${x.roll} (${x.note})`).join(', ')}</span>
                 {/if}
               </div>
             {/if}
