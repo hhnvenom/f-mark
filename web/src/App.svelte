@@ -50,7 +50,7 @@
     for (const c of doc.classes)
       for (const s of c.students) {
         if (!s.roll.trim()) n++;
-        for (const g of s.grades) if (!isValidGrade(g.grade)) n++;
+        for (const g of s.grades) if (g.grade !== '' && !isValidGrade(g.grade)) n++; // blank = not entered yet
       }
     return n;
   });
@@ -581,7 +581,7 @@
             <label>Học kỳ (Semester)<input type="text" bind:value={doc.semester} /></label>
             <label>Tài khoản (Login)<input type="text" bind:value={doc.login} /></label>
             <label>Phiên bản (Version)<input type="text" bind:value={doc.version} /></label>
-            <label>Mật khẩu (Password)<input type="text" bind:value={doc.password} placeholder="(trống)" /></label>
+            <label>Mật khẩu (Password) · chỉ xem<input type="text" value={doc.password} placeholder="(trống)" readonly title="Do công cụ của trường tạo (thường là mã băm); sửa có thể khiến file không mở hoặc không nạp được." /></label>
           </div>
         </div>
         <div class="card">
