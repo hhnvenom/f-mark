@@ -133,6 +133,9 @@ func (f *File) Validate() error {
 				return fmt.Errorf("%s: có sinh viên thiếu mã (Roll)", where)
 			}
 			for _, g := range s.Grades {
+				if g.Grade == "" { // not entered yet: written as <Grade xsi:nil="true" />
+					continue
+				}
 				v, err := strconv.ParseFloat(g.Grade, 64)
 				if err != nil || v < 0 || v > 10 {
 					return fmt.Errorf("%s: điểm %q của %s (%s) không hợp lệ, phải trong khoảng 0–10",
@@ -146,6 +149,9 @@ func (f *File) Validate() error {
 
 const header = `<?xml version="1.0" encoding="utf-8"?>` +
 	`<TeacherGrade xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">`
+
+// nilGrade is how the school's tool writes a grade not entered yet.
+const nilGrade = `<Grade xsi:nil="true" />`
 
 var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
@@ -177,7 +183,11 @@ func (f *File) XML() []byte {
 			for _, g := range s.Grades {
 				b.WriteString("<GradeComponent>")
 				el("Component", g.Component)
-				el("Grade", g.Grade)
+				if g.Grade == "" {
+					b.WriteString(nilGrade)
+				} else {
+					el("Grade", g.Grade)
+				}
 				b.WriteString("</GradeComponent>")
 			}
 			b.WriteString("</Grades></Student>")

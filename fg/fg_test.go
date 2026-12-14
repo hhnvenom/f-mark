@@ -53,7 +53,7 @@ func TestValidate(t *testing.T) {
 	mk := func(grade string) *File {
 		return &File{Classes: []Class{{Students: []Student{{Roll: "R", Grades: []Grade{{Component: "c", Grade: grade}}}}}}}
 	}
-	for grade, ok := range map[string]bool{"0.0": true, "10.0": true, "7.25": true, "": false, "abc": false, "10.5": false, "-1": false} {
+	for grade, ok := range map[string]bool{"0.0": true, "10.0": true, "7.25": true, "": true, " ": false, "abc": false, "10.5": false, "-1": false} {
 		if err := mk(grade).Validate(); (err == nil) != ok {
 			t.Errorf("grade %q: err=%v, want ok=%v", grade, err, ok)
 		}
@@ -81,5 +81,37 @@ func TestTrailingLeftoverIsIgnored(t *testing.T) {
 	}
 	if _, err := Decode([]byte("3c 54 65 B 61")); err == nil {
 		t.Error("broken hex before the end of the document must still fail")
+	}
+}
+
+// The school's tool writes a grade not entered yet as <Grade xsi:nil="true" />:
+// it must load as blank, pass validation and be written back the same way.
+func TestNilGrade(t *testing.T) {
+	xml := `<?xml version="1.0" encoding="utf-8"?>
+<TeacherGrade xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SubjectClassGrades><SubjectClassGrade><Subject>S</Subject><Class>C</Class>
+    <Students><Student><Roll>R1</Roll><Name>A</Name><Grades>
+      <GradeComponent><Component>[G]Quiz 1</Component><Grade>7</Grade></GradeComponent>
+      <GradeComponent><Component>[G]Bảo vệ</Component><Grade xsi:nil="true" /></GradeComponent>
+    </Grades></Student></Students>
+    <Components><string>[G]Quiz 1</string><string>[G]Bảo vệ</string></Components>
+  </SubjectClassGrade></SubjectClassGrades>
+</TeacherGrade>`
+	f, err := Decode([]byte(xml))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := f.Classes[0].Students[0].Grades[1].Grade; g != "" {
+		t.Fatalf("nil grade read as %q", g)
+	}
+	if err := f.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(f.XML(), []byte(`<Component>[G]Bảo vệ</Component><Grade xsi:nil="true" /></GradeComponent>`)) {
+		t.Errorf("nil grade not written back: %s", f.XML())
+	}
+	again, err := Decode(f.Encode())
+	if err != nil || !bytes.Equal(again.XML(), f.XML()) {
+		t.Errorf("round trip changed the file: %v", err)
 	}
 }

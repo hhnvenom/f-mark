@@ -115,6 +115,7 @@ export function validate(f) {
     for (const s of c.students) {
       if (!s.roll.trim()) return `${where}: có sinh viên thiếu mã (Roll)`;
       for (const g of s.grades) {
+        if (g.grade === '') continue; // not entered yet: written as <Grade xsi:nil="true" />
         const v = Number(g.grade);
         if (g.grade.trim() === '' || !/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(g.grade) || !Number.isFinite(v) || v < 0 || v > 10)
           return `${where}: điểm "${g.grade}" của ${s.roll} (${g.component}) không hợp lệ, phải trong khoảng 0–10`;
@@ -127,6 +128,9 @@ export function validate(f) {
 const HEADER =
   '<?xml version="1.0" encoding="utf-8"?>' +
   '<TeacherGrade xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">';
+
+// How the school's tool writes a grade not entered yet.
+const NIL_GRADE = '<Grade xsi:nil="true" />';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -152,7 +156,8 @@ export function toXML(f) {
       for (const g of s.grades) {
         out.push('<GradeComponent>');
         el('Component', g.component);
-        el('Grade', g.grade);
+        if (g.grade === '') out.push(NIL_GRADE);
+        else el('Grade', g.grade);
         out.push('</GradeComponent>');
       }
       out.push('</Grades></Student>');
