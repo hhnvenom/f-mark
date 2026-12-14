@@ -12,12 +12,39 @@ export function isPlainXML(raw) {
   return t.startsWith('<');
 }
 
+const ROOT_END = '</TeacherGrade>';
+
+// The school's grading tool sometimes overwrites a longer file without
+// truncating it, leaving the tail of the old version (often starting mid-pair)
+// after </TeacherGrade>: once the document is complete, an unreadable group
+// ends the decoding instead of failing it.
 function hexToText(raw) {
-  const hex = raw.replace(/\s+/g, '');
-  if (hex.length % 2 || /[^0-9a-fA-F]/.test(hex)) throw new Error('không phải định dạng .fg (hex) hay XML');
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
-  return utf8d.decode(bytes);
+  const tokens = raw.trim().split(/\s+/).filter(Boolean);
+  const chunks = [];
+  for (const tok of tokens) {
+    if (tok.length % 2 || /[^0-9a-fA-F]/.test(tok)) {
+      const sofar = utf8d.decode(concat(chunks));
+      if (sofar.includes(ROOT_END)) return sofar;
+      throw new Error('không phải định dạng .fg (hex) hay XML');
+    }
+    const b = new Uint8Array(tok.length / 2);
+    for (let i = 0; i < b.length; i++) b[i] = parseInt(tok.substr(i * 2, 2), 16);
+    chunks.push(b);
+  }
+  return utf8d.decode(concat(chunks));
+}
+
+function concat(chunks) {
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0;
+  for (const c of chunks) (out.set(c, o), (o += c.length));
+  return out;
+}
+
+/** Drops whatever follows the first </TeacherGrade> (a leftover tail of an older version). */
+function trimAfterRoot(xml) {
+  const i = xml.indexOf(ROOT_END);
+  return i >= 0 ? xml.slice(0, i + ROOT_END.length) : xml;
 }
 
 const kids = (el, tag) => [...el.children].filter((c) => c.tagName === tag);
@@ -26,7 +53,7 @@ const text = (el, tag) => kid(el, tag)?.textContent ?? '';
 
 /** Parses .fg text (hex or XML). Throws Error with a Vietnamese message. */
 export function decode(raw) {
-  const xml = isPlainXML(raw) ? raw.replace(/^﻿/, '').trim() : hexToText(raw);
+  const xml = trimAfterRoot(isPlainXML(raw) ? raw.replace(/^﻿/, '').trim() : hexToText(raw));
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const err = doc.querySelector('parsererror');
   if (err) throw new Error('XML không hợp lệ: ' + (err.textContent || '').split('\n')[0]);

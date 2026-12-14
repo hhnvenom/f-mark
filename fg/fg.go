@@ -56,17 +56,51 @@ func Decode(raw []byte) (*File, error) {
 		xmlBytes = bytes.TrimPrefix(bytes.TrimSpace(raw), bom)
 	} else {
 		var err error
-		xmlBytes, err = hex.DecodeString(string(bytes.Join(bytes.Fields(raw), nil)))
-		if err != nil {
-			return nil, fmt.Errorf("không phải định dạng .fg (hex) hay XML: %w", err)
+		if xmlBytes, err = decodeHex(raw); err != nil {
+			return nil, err
 		}
 	}
+	xmlBytes = trimAfterRoot(xmlBytes)
 	var f File
 	if err := xml.Unmarshal(xmlBytes, &f); err != nil {
 		return nil, fmt.Errorf("XML không hợp lệ: %w", err)
 	}
 	f.Normalize()
 	return &f, nil
+}
+
+var rootEnd = []byte("</TeacherGrade>")
+
+// decodeHex turns the hex form into bytes. The school's grading tool sometimes
+// overwrites a longer file without truncating it, leaving the tail of the old
+// version (often starting mid-pair) after </TeacherGrade>: once the document
+// is complete, an unreadable group ends the decoding instead of failing it.
+func decodeHex(raw []byte) ([]byte, error) {
+	out := make([]byte, 0, len(raw)/3+1)
+	for _, tok := range bytes.Fields(raw) {
+		b := make([]byte, hex.DecodedLen(len(tok)))
+		_, err := hex.Decode(b, tok)
+		if err == nil && len(tok)%2 != 0 {
+			err = hex.ErrLength
+		}
+		if err != nil {
+			if bytes.Contains(out, rootEnd) {
+				return out, nil
+			}
+			return nil, fmt.Errorf("không phải định dạng .fg (hex) hay XML: %w", err)
+		}
+		out = append(out, b...)
+	}
+	return out, nil
+}
+
+// trimAfterRoot drops whatever follows the first </TeacherGrade> (a leftover
+// tail of an older version); the tag cannot occur inside the document's text.
+func trimAfterRoot(x []byte) []byte {
+	if i := bytes.Index(x, rootEnd); i >= 0 {
+		return x[:i+len(rootEnd)]
+	}
+	return x
 }
 
 // Normalize replaces nil slices with empty ones so JSON never contains null.

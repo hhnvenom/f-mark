@@ -59,3 +59,27 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+// The school's tool can leave the tail of an older, longer file after
+// </TeacherGrade>, sometimes starting with half a hex pair.
+func TestTrailingLeftoverIsIgnored(t *testing.T) {
+	in := &File{Version: "1.0", Classes: []Class{{Subject: "S", Class: "C", Components: []string{"[G]Quiz 1"},
+		Students: []Student{{Roll: "R1", Name: "A", Grades: []Grade{{Component: "[G]Quiz 1", Grade: "8.0"}}}}}}}
+	old := (&File{Version: "1.0", Classes: []Class{{Subject: "OLD", Class: "C", Components: []string{"[G]Quiz 1", "[G]Quiz 2"}}}}).Encode()
+	for name, tail := range map[string][]byte{
+		"half pair":    append([]byte("\r\nB"), old[len(old)-120:]...),
+		"aligned pair": append([]byte("\r\n"), old[len(old)-120:]...),
+	} {
+		raw := append(append(in.Encode(), tail...), "\r\n"...)
+		out, err := Decode(raw)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !bytes.Equal(out.XML(), in.XML()) {
+			t.Errorf("%s: document changed", name)
+		}
+	}
+	if _, err := Decode([]byte("3c 54 65 B 61")); err == nil {
+		t.Error("broken hex before the end of the document must still fail")
+	}
+}
